@@ -1,0 +1,61 @@
+#!/bin/bash
+# Kevin Bell
+# Lab 2 - Search and Report
+# CS 3030 - Scripting Languages
+
+# Check for correct number of arguments
+if [ $# -ne 1 ]; then
+    echo "Usage: srpt FOLDER"
+    exit 1
+fi
+
+# Create a temporary directory
+tempDir="/tmp/$USER"
+mkdir -p "$tempDir"
+
+# Start timer
+start_time=$(date +%s)
+
+# Find all files and categorize them
+find "$1" -type f -printf "%s\n" > "$tempDir/sizeofallfiles"
+find "$1" -type f -name '*.jpg' -o -name '*.gif' -o -name '*.bmp' > "$tempDir/graphicsfiles"
+find "$1" -type f -name '*.o' > "$tempDir/temporaryfiles"
+find "$1" -type f -size +500000c > "$tempDir/largefiles"
+find "$1" -type f -mtime +365 > "$tempDir/oldfiles"
+find "$1" -type f -executable > "$tempDir/executablefiles"
+find "$1" -type f > "$tempDir/files"
+find "$1" -type d > "$tempDir/directories"
+find "$1" -type l > "$tempDir/symlinks"
+
+# Count items
+directoryCount=$(find "$1" -type d | wc -l)
+(( directoryCount-- ))
+fileCnt=$(wc -l < "$tempDir/files")
+symlinkCnt=$(wc -l < "$tempDir/symlinks")
+oldFileCnt=$(wc -l < "$tempDir/oldfiles")
+largeFileCnt=$(wc -l < "$tempDir/largefiles")
+graphicsFileCnt=$(wc -l < "$tempDir/graphicsfiles")
+tempFileCnt=$(wc -l < "$tempDir/temporaryfiles")
+executableFileCnt=$(wc -l < "$tempDir/executablefiles")
+totalSize=$(awk '{tot=tot+$1} END {print tot}' "$tempDir/sizeofallfiles")
+
+# End timer
+end_time=$(date +%s)
+execution_time=$((end_time - start_time))
+
+# Print report
+printf "SearchReport %s %s %s\n" $HOSTNAME "$1" "$(date)"
+printf "Execution time %'d\n" $execution_time
+printf "Directories %'d\n" $directoryCount
+printf "Files %'d\n" $fileCnt
+printf "Sym links %'d\n" $symlinkCnt
+printf "Old files %'d\n" $oldFileCnt
+printf "Large files %'d\n" $largeFileCnt
+printf "Graphics files %'d\n" $graphicsFileCnt
+printf "Temporary files %'d\n" $tempFileCnt
+printf "Executable files %'d\n" $executableFileCnt
+printf "TotalFileSize %'d\n" $totalSize
+
+# Clean up
+rm -r "$tempDir"
+
